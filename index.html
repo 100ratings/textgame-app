@@ -310,6 +310,25 @@
 .tg-editing .msg,.tg-editing .sub,.tg-editing .aviso,.tg-editing .fala-dela{outline:1px dashed #667eea;cursor:pointer}
 #tg-mode{background:#fff3cd;border-radius:9px;padding:10px;margin-bottom:12px;font-size:14px}
 #tg-status,#tg-sync-status{font-size:13px;color:#555;white-space:pre-wrap}
+
+.tg-dialog select{width:100%;padding:11px 8px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font:16px inherit;font-family:inherit;font-size:16px;background:white;color:#333}
+.tg-dialog label{font-size:14px;color:#555}
+.tg-menu-actions{flex-direction:column}
+.tg-menu-actions button{text-align:left}
+#tg-mode .tg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tg-editing #app [data-line]{position:relative;padding-right:42px}
+.tg-editing #app .tg-separator{min-height:30px}
+.tg-grip{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:6px;background:#fff2;color:inherit;cursor:grab;touch-action:none;font-size:23px;line-height:1;user-select:none;-webkit-user-select:none}
+.tg-grip::before{content:'⠿'}
+.tg-editing .sessao-header .tg-grip,.tg-editing .cenario-header .tg-grip{right:27px}
+.tg-editing .sessao-header,.tg-editing .cenario-header{padding-right:66px!important}
+.tg-edit-tools{display:flex;flex-wrap:wrap;gap:6px;padding:9px 0}
+.tg-edit-tools button{font-size:13px;padding:8px 10px}
+.tg-drag-source{opacity:.5}
+.tg-drop-before{box-shadow:0 -3px 0 #667eea!important}
+.tg-drop-after{box-shadow:0 3px 0 #667eea!important}
+.tg-drop-inside{outline:3px solid #667eea!important}
+#app [data-line]{-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -341,10 +360,9 @@
             <button class="tg-btn secondary" id="tg-edit" disabled>Editar</button><button class="tg-btn secondary" id="tg-settings">Ajustes</button><button class="btn-collapse" onclick="recolherTudo()">📂 Recolher Tudo</button>
         </div>
 
-        <div id="tg-mode" hidden>Modo de edição: toque em uma mensagem para editar, adicionar ou excluir. <button class="tg-btn" id="tg-add">Adicionar ao final</button></div><div id="tg-status" role="status">Carregando repertório…</div><div id="tg-sync-status" role="status" hidden></div><div id="app"></div>
+        <div id="tg-mode" hidden>Modo de edição: toque em um item ou arraste pela alça para reorganizar. <div class="tg-actions"><button class="tg-btn" id="tg-add">Nova categoria</button><button class="tg-btn secondary" id="tg-undo">Desfazer última alteração</button></div></div><div id="tg-status" role="status">Carregando repertório…</div><div id="tg-sync-status" role="status" hidden></div><div id="app"></div>
         
         <div style="text-align:center; color:#999; font-size:11px; margin-top:40px; padding: 20px; border-top: 1px solid #ddd;">
-            Versão PWA Mobile - Otimizado para 1284x2778<br>
             Seu repertório é salvo neste aparelho. Faça uma cópia em Ajustes.
             Marcadores: # Sessão | ## Cenário | + Subtópico | > Aviso/Opção | * Fala dela (rosa) | --- Separador
         </div>
@@ -352,8 +370,10 @@
 
     <div id="toast" class="toast">Copiado com sucesso!</div>
 
-    <dialog class="tg-dialog" id="tg-editor"><h2 id="tg-editor-title">Editar mensagem</h2><textarea id="tg-text" aria-label="Texto"></textarea><p id="tg-editor-hint"></p><div class="tg-actions"><button class="tg-btn" id="tg-save">Salvar</button><button class="tg-btn secondary" id="tg-insert">Adicionar depois</button><button class="tg-btn danger" id="tg-delete">Excluir</button><button class="tg-btn secondary" id="tg-cancel">Cancelar</button></div></dialog>
-<dialog class="tg-dialog" id="tg-config"><h2>Ajustes</h2><p id="tg-info"></p><div class="tg-actions"><button class="tg-btn" id="tg-export">Exportar repertório (.txt)</button><button class="tg-btn secondary" id="tg-original">Exportar original</button><button class="tg-btn secondary" id="tg-import">Importar arquivo</button><input type="file" accept=".txt,text/plain" id="tg-file" hidden><button class="tg-btn secondary" id="tg-history">Recuperar versão anterior</button><button class="tg-btn secondary" id="tg-all">Editar texto completo</button></div><h3 style="margin:16px 0 4px">Sincronização e backup Google Drive</h3><p id="tg-drive-info">Não conectado</p><div class="tg-actions"><button class="tg-btn" id="tg-drive-connect">Conectar Google Drive</button><a id="tg-drive-link" class="tg-btn" target="_blank" rel="noopener noreferrer" hidden>Autorizar no Google</a><button class="tg-btn secondary" id="tg-drive-now" hidden>Sincronizar agora</button><button class="tg-btn danger" id="tg-drive-resolve" hidden>Resolver conflito</button><button class="tg-btn secondary" id="tg-drive-restore" hidden>Recuperar do Drive</button><button class="tg-btn secondary" id="tg-drive-disconnect" hidden>Desconectar</button></div><hr><p id="tg-version">Versão 2.1.1</p><div class="tg-actions"><button class="tg-btn secondary" id="tg-check">Verificar atualização</button><button class="tg-btn" id="tg-update" hidden>Atualizar</button><button class="tg-btn secondary" id="tg-close">Fechar</button></div></dialog>
+    <dialog class="tg-dialog" id="tg-editor"><h2 id="tg-editor-title">Editar mensagem</h2><label id="tg-type-label" for="tg-type">Tipo de item</label><select id="tg-type" aria-label="Tipo de item"><option value="message">Mensagem</option><option value="speech">Fala dela</option><option value="note">Aviso / opção</option><option value="sub">Subtópico</option><option value="category">Categoria</option><option value="scenario">Cenário</option><option value="separator">Separador</option></select><textarea id="tg-text" aria-label="Texto"></textarea><p id="tg-editor-hint"></p><div class="tg-actions"><button class="tg-btn" id="tg-save">Salvar</button><button class="tg-btn secondary" id="tg-cancel">Cancelar</button></div></dialog>
+<dialog class="tg-dialog" id="tg-item-menu"><h2 id="tg-item-title">Opções do item</h2><div class="tg-actions tg-menu-actions"><button class="tg-btn" id="tg-item-edit">Editar</button><button class="tg-btn secondary" id="tg-item-add">Adicionar mensagem</button><button class="tg-btn secondary" id="tg-item-scenario" hidden>Novo cenário</button><button class="tg-btn secondary" id="tg-item-duplicate">Duplicar</button><button class="tg-btn secondary" id="tg-item-move">Mover</button><button class="tg-btn danger" id="tg-item-delete">Excluir</button><button class="tg-btn secondary" id="tg-item-cancel">Cancelar</button></div></dialog>
+<dialog class="tg-dialog" id="tg-move-dialog"><h2>Mover item</h2><p id="tg-move-caption"></p><div class="tg-actions"><button class="tg-btn secondary" id="tg-move-up">Subir</button><button class="tg-btn secondary" id="tg-move-down">Descer</button></div><label for="tg-move-target">Destino</label><select id="tg-move-target"></select><div class="tg-actions"><button class="tg-btn" id="tg-move-save">Mover para destino</button><button class="tg-btn secondary" id="tg-move-cancel">Cancelar</button></div></dialog>
+<dialog class="tg-dialog" id="tg-config"><h2>Ajustes</h2><p id="tg-info"></p><div class="tg-actions"><button class="tg-btn" id="tg-export">Exportar repertório (.txt)</button><button class="tg-btn secondary" id="tg-original">Exportar original</button><button class="tg-btn secondary" id="tg-import">Importar arquivo</button><input type="file" accept=".txt,text/plain" id="tg-file" hidden><button class="tg-btn secondary" id="tg-history">Recuperar versão anterior</button><button class="tg-btn secondary" id="tg-all">Editar texto completo</button></div><h3 style="margin:16px 0 4px">Sincronização e backup Google Drive</h3><p id="tg-drive-info">Não conectado</p><div class="tg-actions"><button class="tg-btn" id="tg-drive-connect">Conectar Google Drive</button><a id="tg-drive-link" class="tg-btn" target="_blank" rel="noopener noreferrer" hidden>Autorizar no Google</a><button class="tg-btn secondary" id="tg-drive-now" hidden>Sincronizar agora</button><button class="tg-btn danger" id="tg-drive-resolve" hidden>Resolver conflito</button><button class="tg-btn secondary" id="tg-drive-restore" hidden>Recuperar do Drive</button><button class="tg-btn secondary" id="tg-drive-disconnect" hidden>Desconectar</button></div><hr><p id="tg-version">Versão 2.2.0</p><div class="tg-actions"><button class="tg-btn secondary" id="tg-check">Verificar atualização</button><button class="tg-btn" id="tg-update" hidden>Atualizar</button><button class="tg-btn secondary" id="tg-close">Fechar</button></div></dialog>
 <script>
         function processar() {
             const rawElement = document.getElementById('raw-data');
@@ -402,7 +422,7 @@
                     // Fala dela em Rosa (substituiu o antigo '< ')
                     html += `<div class="fala-dela" data-line="${idx}">${escaparHTML(linha.replace('* ', ''))}</div>`;
                 } else if (linha.startsWith('---')) {
-                    html += '<hr style="border:0; border-top:1px solid #eee; margin:15px 0;">';
+                    html += `<div class="tg-separator" data-line="${idx}"><hr style="border:0; border-top:1px solid #eee; margin:15px 0;"></div>`;
                 } else {
                     html += `<div class="msg" data-line="${idx}" onclick="c(this)">${escaparHTML(linha)}</div>`;
                 }
@@ -683,7 +703,7 @@
 
 </script>
 <pre id="raw-data" hidden></pre>
-<script defer src="app.js?v=2.1.1"></script>
-<script defer src="drive.js?v=2.1.1"></script>
+<script defer src="app.js?v=2.2.0"></script>
+<script defer src="drive.js?v=2.2.0"></script>
 </body>
 </html>

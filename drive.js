@@ -69,7 +69,7 @@ function scheduleBackup(delay=1500){
   pending=true;clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>syncNow(false),delay);
 }
-function editorOpen(){return !!$('tg-editor').open;}
+function editorOpen(){return !!($('tg-editor').open||$('tg-item-menu')?.open||$('tg-move-dialog')?.open||dragState);}
 function sameLocal(snapshot){return doc===snapshot&&localStorage.getItem(KEY)===baseText&&!editorOpen();}
 function markSynced(head){
   conflict=null;pending=false;
