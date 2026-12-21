@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.1.0', KEY='textgame.document.v1';
+const VERSION='2.1.1', KEY='textgame.document.v1';
 const $=id=>document.getElementById(id);
 let doc=null, editing=false, action=null, baseText=null, registration=null;
 const status=msg=>{$('tg-status').textContent=msg;};

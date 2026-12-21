@@ -114,7 +114,8 @@ async function syncNow(manual=false){
     const {head}=await requestDrive('/sync');
     if(driveState?.session!==session||!sameLocal(snapshot)){pending=true;return;}
     const initial=snapshot.text===snapshot.original&&snapshot.history.length===0;
-    const decision=chooseSync(localHash,initial,driveState.syncBaseHash,head);
+    const migrationBase=driveState.lastHash===head?.hash?driveState.lastHash:null;
+    const decision=chooseSync(localHash,initial,driveState.syncBaseHash||migrationBase,head);
     if(decision==='equal'){markSynced(head);return;}
     if(decision==='conflict'){conflictFound(head);return;}
     if(decision==='push'){
