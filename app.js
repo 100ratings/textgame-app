@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.0.0', KEY='textgame.document.v1';
+const VERSION='2.0.1', KEY='textgame.document.v1';
 const $=id=>document.getElementById(id);
 let doc=null, editing=false, action=null, baseText=null, registration=null;
 const status=msg=>{$('tg-status').textContent=msg;};
@@ -128,4 +128,4 @@ $('tg-update').onclick=async()=>{
   location.reload();
 };
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue!==baseText)status('O repertório mudou em outra janela. Reabra o app antes de editar.');});
-(async()=>{await init();if('serviceWorker' in navigator){try{registration=await navigator.serviceWorker.register('sw.js');}catch(e){console.warn(e);}}checkVersion();})();
+(async()=>{await init();if('serviceWorker' in navigator){try{registration=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});}catch(e){console.warn(e);}}checkVersion();})();

@@ -1,6 +1,6 @@
-const CACHE='textgame-app-v2.0.0';
+const CACHE='textgame-app-v2.0.1';
 const scope=new URL(self.registration.scope);
-const assets=['index.html','app.js?v=2.0.0','drive.js?v=2.0.0','data.txt','manifest.json','apple-touch-icon.png','favicon-32x32.png','favicon-16x16.png','android-chrome-192x192.png','android-chrome-512x512.png'];
+const assets=['index.html','app.js?v=2.0.1','drive.js?v=2.0.1','data.txt','manifest.json','apple-touch-icon.png','favicon-32x32.png','favicon-16x16.png','android-chrome-192x192.png','android-chrome-512x512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{
   await c.addAll(assets.slice(0,4).map(x=>new Request(new URL(x,scope),{cache:'reload'})));
   await Promise.allSettled(assets.slice(4).map(x=>c.add(new URL(x,scope))));

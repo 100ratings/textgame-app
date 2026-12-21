@@ -353,7 +353,7 @@
     <div id="toast" class="toast">Copiado com sucesso!</div>
 
     <dialog class="tg-dialog" id="tg-editor"><h2 id="tg-editor-title">Editar mensagem</h2><textarea id="tg-text" aria-label="Texto"></textarea><p id="tg-editor-hint"></p><div class="tg-actions"><button class="tg-btn" id="tg-save">Salvar</button><button class="tg-btn secondary" id="tg-insert">Adicionar depois</button><button class="tg-btn danger" id="tg-delete">Excluir</button><button class="tg-btn secondary" id="tg-cancel">Cancelar</button></div></dialog>
-<dialog class="tg-dialog" id="tg-config"><h2>Ajustes</h2><p id="tg-info"></p><div class="tg-actions"><button class="tg-btn" id="tg-export">Exportar repertório (.txt)</button><button class="tg-btn secondary" id="tg-original">Exportar original</button><button class="tg-btn secondary" id="tg-import">Importar arquivo</button><input type="file" accept=".txt,text/plain" id="tg-file" hidden><button class="tg-btn secondary" id="tg-history">Recuperar versão anterior</button><button class="tg-btn secondary" id="tg-all">Editar texto completo</button></div><h3 style="margin:16px 0 4px">Backup Google Drive</h3><p id="tg-drive-info">Não conectado</p><div class="tg-actions"><button class="tg-btn" id="tg-drive-connect">Conectar Google Drive</button><a id="tg-drive-link" class="tg-btn" target="_blank" rel="noopener noreferrer" hidden>Autorizar no Google</a><button class="tg-btn secondary" id="tg-drive-now" hidden>Backup agora</button><button class="tg-btn secondary" id="tg-drive-restore" hidden>Recuperar do Drive</button><button class="tg-btn secondary" id="tg-drive-disconnect" hidden>Desconectar</button></div><hr><p id="tg-version">Versão 2.0.0</p><div class="tg-actions"><button class="tg-btn secondary" id="tg-check">Verificar atualização</button><button class="tg-btn" id="tg-update" hidden>Atualizar</button><button class="tg-btn secondary" id="tg-close">Fechar</button></div></dialog>
+<dialog class="tg-dialog" id="tg-config"><h2>Ajustes</h2><p id="tg-info"></p><div class="tg-actions"><button class="tg-btn" id="tg-export">Exportar repertório (.txt)</button><button class="tg-btn secondary" id="tg-original">Exportar original</button><button class="tg-btn secondary" id="tg-import">Importar arquivo</button><input type="file" accept=".txt,text/plain" id="tg-file" hidden><button class="tg-btn secondary" id="tg-history">Recuperar versão anterior</button><button class="tg-btn secondary" id="tg-all">Editar texto completo</button></div><h3 style="margin:16px 0 4px">Backup Google Drive</h3><p id="tg-drive-info">Não conectado</p><div class="tg-actions"><button class="tg-btn" id="tg-drive-connect">Conectar Google Drive</button><a id="tg-drive-link" class="tg-btn" target="_blank" rel="noopener noreferrer" hidden>Autorizar no Google</a><button class="tg-btn secondary" id="tg-drive-now" hidden>Backup agora</button><button class="tg-btn secondary" id="tg-drive-restore" hidden>Recuperar do Drive</button><button class="tg-btn secondary" id="tg-drive-disconnect" hidden>Desconectar</button></div><hr><p id="tg-version">Versão 2.0.1</p><div class="tg-actions"><button class="tg-btn secondary" id="tg-check">Verificar atualização</button><button class="tg-btn" id="tg-update" hidden>Atualizar</button><button class="tg-btn secondary" id="tg-close">Fechar</button></div></dialog>
 <script>
         function processar() {
             const rawElement = document.getElementById('raw-data');
@@ -682,8 +682,8 @@
         });
 
 </script>
-<script src="app.js?v=2.0.0"></script>
-<script src="drive.js?v=2.0.0"></script>
 <pre id="raw-data" hidden></pre>
+<script defer src="app.js?v=2.0.1"></script>
+<script defer src="drive.js?v=2.0.1"></script>
 </body>
 </html>
