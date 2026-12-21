@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Text Game - PWA</title>
     
     <!-- PWA Meta Tags -->
@@ -38,7 +38,7 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
             background: var(--bg-color); 
             margin: 0;
-            padding: env(safe-area-inset-top) 15px 40px 15px;
+            padding: env(safe-area-inset-top) max(15px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(15px, env(safe-area-inset-left));
             color: var(--text-main);
             line-height: 1.5;
         }
@@ -58,7 +58,7 @@
             justify-content: flex-end; 
             margin-bottom: 15px; 
             position: sticky;
-            top: 10px;
+            top: calc(10px + env(safe-area-inset-top));
             z-index: 100;
         }
 
@@ -293,7 +293,22 @@
             display: none;
             z-index: 1000;
         }
-    </style>
+    
+.controls{gap:8px;flex-wrap:wrap}
+.tg-btn{border:0;border-radius:10px;padding:11px 14px;background:#667eea;color:white;font-size:15px;font-weight:600;cursor:pointer}
+.tg-btn.secondary{background:#e8ebf4;color:#343a50}
+.tg-btn.danger{background:#b42318}
+.tg-btn:disabled{opacity:.5}
+.tg-dialog{border:0;border-radius:16px;padding:20px;width:min(94vw,620px);max-height:85dvh;overflow:auto;color:#333;box-shadow:0 10px 40px #0004}
+.tg-dialog::backdrop{background:#0006}
+.tg-dialog h2{margin:0 0 10px;font-size:21px}
+.tg-dialog p{margin:10px 0;font-size:14px;color:#555}
+.tg-dialog textarea{width:100%;min-height:130px;resize:vertical;border:1px solid #ccc;border-radius:9px;padding:12px;font:16px/1.5 inherit;font-family:inherit;font-size:16px}
+.tg-dialog .tg-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tg-editing .msg,.tg-editing .sub,.tg-editing .aviso,.tg-editing .fala-dela{outline:1px dashed #667eea;cursor:pointer}
+#tg-mode{background:#fff3cd;border-radius:9px;padding:10px;margin-bottom:12px;font-size:14px}
+#tg-status{font-size:13px;color:#555;white-space:pre-wrap}
+</style>
 </head>
 <body>
     <div class="container">
@@ -321,21 +336,23 @@
         </div>
         
         <div class="controls">
-            <button class="btn-collapse" onclick="recolherTudo()">📂 Recolher Tudo</button>
+            <button class="tg-btn secondary" id="tg-edit" disabled>Editar</button><button class="tg-btn secondary" id="tg-settings">Ajustes</button><button class="btn-collapse" onclick="recolherTudo()">📂 Recolher Tudo</button>
         </div>
 
-        <div id="app"></div>
+        <div id="tg-mode" hidden>Modo de edição: toque em uma mensagem para editar, adicionar ou excluir. <button class="tg-btn" id="tg-add">Adicionar ao final</button></div><div id="tg-status" role="status">Carregando repertório…</div><div id="app"></div>
         
         <div style="text-align:center; color:#999; font-size:11px; margin-top:40px; padding: 20px; border-top: 1px solid #ddd;">
             Versão PWA Mobile - Otimizado para 1284x2778<br>
-            Edite o conteúdo no final do arquivo HTML.
+            Seu repertório é salvo neste aparelho. Faça uma cópia em Ajustes.
             Marcadores: # Sessão | ## Cenário | + Subtópico | > Aviso/Opção | * Fala dela (rosa) | --- Separador
         </div>
     </div>
 
     <div id="toast" class="toast">Copiado com sucesso!</div>
 
-    <script>
+    <dialog class="tg-dialog" id="tg-editor"><h2 id="tg-editor-title">Editar mensagem</h2><textarea id="tg-text" aria-label="Texto"></textarea><p id="tg-editor-hint"></p><div class="tg-actions"><button class="tg-btn" id="tg-save">Salvar</button><button class="tg-btn secondary" id="tg-insert">Adicionar depois</button><button class="tg-btn danger" id="tg-delete">Excluir</button><button class="tg-btn secondary" id="tg-cancel">Cancelar</button></div></dialog>
+<dialog class="tg-dialog" id="tg-config"><h2>Ajustes</h2><p id="tg-info"></p><div class="tg-actions"><button class="tg-btn" id="tg-export">Exportar repertório (.txt)</button><button class="tg-btn secondary" id="tg-original">Exportar original</button><button class="tg-btn secondary" id="tg-import">Importar arquivo</button><input type="file" accept=".txt,text/plain" id="tg-file" hidden><button class="tg-btn secondary" id="tg-history">Recuperar versão anterior</button><button class="tg-btn secondary" id="tg-all">Editar texto completo</button></div><p id="tg-drive-info">Google Drive: conexão ainda não configurada</p><hr><p id="tg-version">Versão 2.0.0</p><div class="tg-actions"><button class="tg-btn secondary" id="tg-check">Verificar atualização</button><button class="tg-btn" id="tg-update" hidden>Atualizar</button><button class="tg-btn secondary" id="tg-close">Fechar</button></div></dialog>
+<script>
         function processar() {
             const rawElement = document.getElementById('raw-data');
             if (!rawElement) return;
@@ -357,7 +374,7 @@
             
             const linhasDec = decoded.split('\n');
 
-            linhasDec.forEach(linha => {
+            linhasDec.forEach((linha, idx) => {
                 linha = linha.trim();
                 if (!linha) return;
 
@@ -365,27 +382,27 @@
                     if (emCenario) { html += '</div></div>'; emCenario = false; }
                     if (emSessao) { html += '</div></div>'; }
                     const titulo = linha.replace('# ', '');
-                    html += `<div class="sessao"><div class="sessao-header" onclick="t(this)">${titulo} <span>▼</span></div><div class="sessao-content">`;
+                    html += `<div class="sessao"><div class="sessao-header" data-line="${idx}" onclick="t(this)">${escaparHTML(titulo)} <span>▼</span></div><div class="sessao-content">`;
                     emSessao = true;
                 } else if (linha.startsWith('## ')) {
                     if (emCenario) { html += '</div></div>'; }
                     const titulo = linha.replace('## ', '');
-                    html += `<div class="cenario"><div class="cenario-header" onclick="t(this)">${titulo} <span>▼</span></div><div class="cenario-content">`;
+                    html += `<div class="cenario"><div class="cenario-header" data-line="${idx}" onclick="t(this)">${escaparHTML(titulo)} <span>▼</span></div><div class="cenario-content">`;
                     emCenario = true;
                 } else if (linha.startsWith('### ')) {
-                    html += `<div class="sub">${linha.replace('### ', '')}</div>`;
+                    html += `<div class="sub" data-line="${idx}">${escaparHTML(linha.replace('### ', ''))}</div>`;
                 } else if (linha.startsWith('+ ')) {
                     // Subtópicos (como sessões mas menores, dentro de cenários)
-                    html += `<div class="sub">${linha.replace('+ ', '')}</div>`;
+                    html += `<div class="sub" data-line="${idx}">${escaparHTML(linha.replace('+ ', ''))}</div>`;
                 } else if (linha.startsWith('> ')) {
-                    html += `<div class="aviso">${linha.replace('> ', '')}</div>`;
+                    html += `<div class="aviso" data-line="${idx}">${escaparHTML(linha.replace('> ', ''))}</div>`;
                 } else if (linha.startsWith('* ')) {
                     // Fala dela em Rosa (substituiu o antigo '< ')
-                    html += `<div class="fala-dela">${linha.replace('* ', '')}</div>`;
+                    html += `<div class="fala-dela" data-line="${idx}">${escaparHTML(linha.replace('* ', ''))}</div>`;
                 } else if (linha.startsWith('---')) {
                     html += '<hr style="border:0; border-top:1px solid #eee; margin:15px 0;">';
                 } else {
-                    html += `<div class="msg" onclick="c(this)">${linha}</div>`;
+                    html += `<div class="msg" data-line="${idx}" onclick="c(this)">${escaparHTML(linha)}</div>`;
                 }
             });
 
@@ -662,79 +679,8 @@
             document.getElementById('searchBar').classList.remove('focused');
         });
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').then(reg => {
-                    console.log('SW registrado!', reg);
-                    // Detectar quando uma nova versão do SW é instalada
-                    reg.addEventListener('updatefound', () => {
-                        const newWorker = reg.installing;
-                        newWorker.addEventListener('statechange', () => {
-                            if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
-                                // Nova versão detectada e ativada — recarregar automaticamente
-                                console.log('Nova versão detectada, recarregando...');
-                                window.location.reload();
-                            }
-                        });
-                    });
-                    // Verificar atualizações a cada 5 minutos
-                    setInterval(() => {
-                        reg.update();
-                    }, 5 * 60 * 1000);
-                    // Verificar imediatamente ao carregar
-                    reg.update();
-                }).catch(err => {
-                    console.log('SW falhou!', err);
-                });
-            });
-        }
-
-        function carregarConteudo() {
-            // Adicionamos um timestamp único para forçar o navegador a ignorar qualquer cache
-            fetch('data.txt?t=' + Date.now())
-                .then(response => response.text())
-                .then(text => {
-                    const rawElement = document.getElementById('raw-data');
-                    if (rawElement) {
-                        // Só atualiza se o texto for diferente do que já está na tela
-                        if (rawElement.textContent !== text) {
-                            console.log('Nova versão detectada! Atualizando conteúdo...');
-                            rawElement.textContent = text;
-                            processar();
-                        }
-                    }
-                })
-                .catch(err => {
-                    console.error('Erro ao carregar o conteúdo:', err);
-                });
-        }
-
-        window.onload = () => {
-            carregarConteudo();
-            
-            // Força o Service Worker a se atualizar sempre que abrir o app
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.ready.then(reg => reg.update());
-            }
-        };
-
-        // Estratégia de atualização ultra-rápida:
-        // Sempre que você abrir o app ou voltar para a aba dele, ele checa o arquivo
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                carregarConteudo();
-            }
-        });
-
-        // Checagem periódica a cada 30 segundos enquanto estiver aberto
-        setInterval(carregarConteudo, 30000);
-    </script>
-
-<pre id="raw-data" style="display: none;">
-
-</pre>
-</body>
-</html>
-</pre>
+</script>
+<script src="app.js?v=2.0.0"></script>
+<pre id="raw-data" hidden></pre>
 </body>
 </html>

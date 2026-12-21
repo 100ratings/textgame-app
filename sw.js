@@ -1,77 +1,20 @@
-const CACHE_NAME = 'painel-mestre-v3';
-const assets = [
-  './',
-  './index.html',
-  './manifest.json',
-  './apple-touch-icon.png',
-  './favicon-32x32.png',
-  './favicon-16x16.png',
-  './android-chrome-192x192.png',
-  './android-chrome-512x512.png'
-];
-
-// ─── INSTALL: cacheia apenas assets estáticos (ícones) ────────────────
-self.addEventListener('install', event => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return Promise.all(
-        assets.map(asset =>
-          fetch(asset, { cache: 'reload' })
-            .then(response => {
-              if (response.ok) cache.put(asset, response);
-            })
-            .catch(() => {})
-        )
-      );
-    })
-  );
-});
-
-// ─── ACTIVATE: limpa caches antigos ────────────────────────────────
-self.addEventListener('activate', event => {
-  self.clients.claim();
-  event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames
-          .filter(name => name !== CACHE_NAME)
-          .map(name => caches.delete(name))
-      );
-    })
-  );
-});
-
-// ─── FETCH: Estratégia "Network-Only" para o conteúdo e index ───────
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-
-  // Se for o conteúdo (data.txt) ou o index, NUNCA usar cache se estiver online
-  // Isso garante que o commit novo apareça na hora
-  if (url.pathname.endsWith('data.txt') || url.pathname.endsWith('index.html') || url.pathname === '/') {
-    event.respondWith(
-      fetch(event.request, { cache: 'no-store' })
-        .then(networkResponse => {
-          if (networkResponse.ok) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put(event.request, clone);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // Se falhar a rede (offline), aí sim usa o cache
-          return caches.match(event.request);
-        })
-    );
-    return;
-  }
-
-  // Para ícones e manifest: cache-first
-  event.respondWith(
-    caches.match(event.request).then(response => {
-      return response || fetch(event.request);
-    })
-  );
+const CACHE='textgame-app-v2.0.0';
+const scope=new URL(self.registration.scope);
+const assets=['index.html','app.js?v=2.0.0','data.txt','manifest.json','apple-touch-icon.png','favicon-32x32.png','favicon-16x16.png','android-chrome-192x192.png','android-chrome-512x512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{
+  await c.addAll(assets.slice(0,3).map(x=>new Request(new URL(x,scope),{cache:'reload'})));
+  await Promise.allSettled(assets.slice(3).map(x=>c.add(new URL(x,scope))));
+})));
+self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('textgame-app-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);
+  if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname)||u.pathname.endsWith('/version.json'))return;
+  const nav=e.request.mode==='navigate';
+  const canonical=nav?new URL('index.html',scope):new URL(u.pathname,scope);
+  if(!nav&&u.pathname.endsWith('/app.js'))canonical.search=u.search;
+  e.respondWith((async()=>{
+    const c=await caches.open(CACHE);
+    try{const r=await fetch(e.request,{cache:'no-store'});if(r.ok){await c.put(canonical,r.clone());return r;}throw Error('network');}catch{const saved=await c.match(canonical);return saved||new Response('Offline',{status:503});}
+  })());
 });
