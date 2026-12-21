@@ -15,9 +15,28 @@ async function token(env,params){const r=await fetch(TOKEN,{method:'POST',body:n
 async function authorized(req,env){try{const bearer=req.headers.get('Authorization')||'';if(!bearer.startsWith('Bearer '))return null;const s=await open(bearer.slice(7),env);if(s.kind!=='session'||typeof s.refresh!=='string')return null;const t=await token(env,{grant_type:'refresh_token',refresh_token:s.refresh});return t.access_token;}catch{return null;}}
 async function drive(url,access,init={}){const r=await fetch(url,{...init,headers:{...init.headers,Authorization:'Bearer '+access}});if(!r.ok)throw Error('Google Drive returned '+r.status);return r;}
 function valid(d){return d?.schema===1&&typeof d.text==='string'&&d.text.trim()&&typeof d.original==='string'&&d.original.trim()&&Array.isArray(d.history)&&d.history.length<=5&&d.history.every(x=>typeof x.text==='string'&&x.text.trim());}
+
+async function readHead(env){return await env.SYNC_DB.prepare('SELECT id,hash,created_at FROM sync_head WHERE singleton=1').first();}
+async function currentHead(env,access){
+  const current=await readHead(env);if(current)return current;
+  const q=new URLSearchParams({spaces:'appDataFolder',q:"name contains 'textgame-backup-v1-' and trashed = false",fields:'files(id,createdTime)',orderBy:'createdTime desc',pageSize:'1'});
+  const list=await (await drive(D+'?'+q,access)).json();
+  const latest=list.files?.[0];if(!latest)return null;
+  const d=await (await drive(D+'/'+encodeURIComponent(latest.id)+'?alt=media',access)).json();
+  if(!valid(d))throw Error('Backup anterior inválido, sincronização pausada');
+  await env.SYNC_DB.prepare('INSERT OR IGNORE INTO sync_head(singleton,id,hash,created_at) VALUES (1,?,?,?)').bind(latest.id,await digest(d.text),latest.createdTime).run();
+  return await readHead(env);
+}
+async function createSnapshot(access,raw){
+  const name='textgame-backup-v1-'+new Date().toISOString()+'-'+crypto.randomUUID()+'.json',boundary='tg-'+rand();
+  const meta={name,parents:['appDataFolder'],mimeType:'application/json'};
+  const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+raw+'\r\n--'+boundary+'--\r\n';
+  return await (await drive('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,createdTime,name',access,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body})).json();
+}
+
 export default {async fetch(req,env){
   const u=new URL(req.url),p=u.pathname;
-  if(p==='/health')return json({ok:true,service:'textgame-backup'});
+  if(p==='/health')return json({ok:true,service:'textgame-backup',sync:2});
   if(p==='/callback'){
     try{
       const state=await open(u.searchParams.get('state')||'',env);
@@ -46,6 +65,28 @@ export default {async fetch(req,env){
       return json({session:session||null});
     }
     const access=await authorized(req,env);if(!access)return json({error:'Reconecte sua conta Google'},401);
+
+    if(p==='/sync'&&req.method==='GET')return json({head:await currentHead(env,access)});
+    if(p==='/sync'&&req.method==='POST'){
+      const raw=await req.text();if(enc.encode(raw).byteLength>4000000)return json({error:'Backup muito grande'},413);
+      let payload;try{payload=JSON.parse(raw);}catch{return json({error:'Backup inválido'},400);}
+      const d=payload.document,base=payload.base;
+      if(!valid(d)||(base!==null&&(typeof base!=='string'||!/^[-_A-Za-z0-9]+$/.test(base))))return json({error:'Backup inválido'},400);
+      const hash=await digest(d.text),old=await currentHead(env,access);
+      if(old?.hash===hash)return json({head:old});
+      if((old?.id||null)!==base)return json({error:'Versão remota mudou',head:old},409);
+      const created=await createSnapshot(access,JSON.stringify(d));
+      if(!created.id)throw Error('Drive não confirmou o backup');
+      const date=created.createdTime||new Date().toISOString();
+      let changed;
+      if(old){
+        changed=await env.SYNC_DB.prepare('UPDATE sync_head SET id=?,hash=?,created_at=? WHERE singleton=1 AND id=?').bind(created.id,hash,date,base).run();
+      }else{
+        changed=await env.SYNC_DB.prepare('INSERT OR IGNORE INTO sync_head(singleton,id,hash,created_at) VALUES (1,?,?,?)').bind(created.id,hash,date).run();
+      }
+      if(changed.meta.changes!==1)return json({error:'Outra alteração chegou primeiro. Sua cópia foi preservada.',head:await readHead(env),savedId:created.id},409);
+      return json({head:{id:created.id,hash,created_at:date}});
+    }
     if(p==='/backups'&&req.method==='GET'){
       const q=new URLSearchParams({spaces:'appDataFolder',q:"name contains 'textgame-backup-v1-' and trashed = false",fields:'nextPageToken,files(id,name,createdTime,size)',orderBy:'createdTime desc',pageSize:'100'});
       const page=u.searchParams.get('page');if(page)q.set('pageToken',page);
