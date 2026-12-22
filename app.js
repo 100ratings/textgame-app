@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.2.0', KEY='textgame.document.v1';
+const VERSION='2.2.1', KEY='textgame.document.v1';
 const $=id=>document.getElementById(id);
 let doc=null, editing=false, action=null, baseText=null, registration=null;
 const status=msg=>{$('tg-status').textContent=msg;};
@@ -325,12 +325,47 @@ listApp.addEventListener('contextmenu',e=>{
   e.preventDefault();cancelHold();
   if(!$('tg-item-menu').open){suppressUntil=Date.now()+800;openMenu(Number(el.dataset.line));}
 });
+function dragPreview(d){
+  if(d.preview)return;
+  const preview=document.createElement('div');
+  preview.className='tg-drag-preview';
+  preview.setAttribute('aria-hidden','true');
+  const info=lineInfo(d.lines[d.index]);
+  preview.textContent=info.body||kinds[info.kind];
+  const marker=document.createElement('div');
+  marker.className='tg-drag-marker';
+  marker.setAttribute('aria-hidden','true');
+  marker.hidden=true;
+  document.body.append(preview,marker);
+  d.preview=preview;d.marker=marker;
+}
+function positionPreview(d){
+  dragPreview(d);
+  const w=d.preview.offsetWidth,h=d.preview.offsetHeight;
+  d.preview.style.left=Math.max(8,Math.min(innerWidth-w-8,d.x-w+24))+'px';
+  d.preview.style.top=Math.max(8,Math.min(innerHeight-h-8,d.y-h-18))+'px';
+}
+function showDropMarker(d,target,side,inside){
+  const rect=target.getBoundingClientRect();
+  let y=side==='before'?rect.top:rect.bottom;
+  if(!inside&&side==='after'&&isHead(lineInfo(d.lines[Number(target.dataset.line)]).kind)){
+    y=target.parentElement.getBoundingClientRect().bottom;
+  }
+  if(inside)y=rect.bottom;
+  d.marker.textContent=inside?'Inserir nesta '+(lineInfo(d.lines[Number(target.dataset.line)]).kind==='category'?'categoria':'seção'):'Soltar aqui';
+  d.marker.style.left=Math.max(4,rect.left)+'px';
+  d.marker.style.width=Math.max(0,Math.min(rect.right,innerWidth-4)-Math.max(4,rect.left))+'px';
+  d.marker.style.top=Math.max(14,Math.min(innerHeight-14,y))+'px';
+  d.marker.hidden=false;
+}
 function clearDrop(){
+  if(dragState?.marker)dragState.marker.hidden=true;
   if(!dragState?.target)return;
   dragState.target.classList.remove('tg-drop-before','tg-drop-after','tg-drop-inside');dragState.target=null;dragState.at=null;
 }
 function dragOver(x,y){
   if(!dragState)return;
+  positionPreview(dragState);
   clearDrop();
   const target=document.elementFromPoint(x,y)?.closest('#app [data-line]');if(!target||target===dragState.el)return;
   const index=Number(target.dataset.line),{lines}=dragState;
@@ -340,12 +375,13 @@ function dragOver(x,y){
   const sourceKind=lineInfo(lines[dragState.index]).kind,targetKind=lineInfo(lines[index]).kind;
   const inside=isHead(targetKind)&&(sourceKind!=='category'&&(sourceKind!=='scenario'||targetKind==='category'));
   target.classList.add(inside?'tg-drop-inside':'tg-drop-'+side);dragState.target=target;dragState.at=at;
+  showDropMarker(dragState,target,side,inside);
 }
 function scrollDrag(){
   if(!dragState)return;
   const edge=75,y=dragState.y;
   let dy=0;if(y<edge)dy=-Math.min(18,Math.ceil((edge-y)/4));else if(y>innerHeight-edge)dy=Math.min(18,Math.ceil((y-(innerHeight-edge))/4));
-  if(dy){window.scrollBy(0,dy);dragOver(dragState.x,dragState.y);}
+  if(dy&&dragState.moved){window.scrollBy(0,dy);dragOver(dragState.x,dragState.y);}
   dragState.frame=requestAnimationFrame(scrollDrag);
 }
 function startDrag(e){
@@ -364,8 +400,8 @@ document.addEventListener('pointermove',e=>{
 },{passive:false});
 function endDrag(e,cancel=false){
   if(!dragState||e.pointerId!==dragState.pointerId)return;
-  const d=dragState,at=d.at,moved=d.moved;clearDrop();cancelAnimationFrame(d.frame);d.el.classList.remove('tg-drag-source');dragState=null;
-  if(moved){suppressUntil=Date.now()+450;if(!cancel&&at!=null)commitMove(d,at);}
+  const d=dragState,at=d.at,moved=d.moved;clearDrop();cancelAnimationFrame(d.frame);d.el.classList.remove('tg-drag-source');d.preview?.remove();d.marker?.remove();dragState=null;
+  if(moved){suppressUntil=Date.now()+450;if(!cancel&&at!=null){const result=moveBlock(d.lines,d.index,at);if(result&&commitMove(d,at)){const el=document.querySelector('#app [data-line="'+result.index+'"]');if(el){el.classList.add('tg-drop-confirmed');setTimeout(()=>el.classList.remove('tg-drop-confirmed'),900);}}}}
   else if(!cancel){suppressUntil=Date.now()+450;openMove(d);}
 }
 document.addEventListener('pointerup',e=>endDrag(e));
